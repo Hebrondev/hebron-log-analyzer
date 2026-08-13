@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a problem with Hebron Log Analyzer
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please avoid attaching real,
+        sensitive, or production log files — use a small synthetic snippet that
+        reproduces the issue instead.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `hla version`
+      placeholder: "hebron-log-analyzer 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and Python version
+      placeholder: "Windows 11, Python 3.12"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command used
+      description: The exact `hla` command you ran
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the full error message. Run with `--debug` if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal synthetic log sample (optional)
+      description: A small, fully synthetic snippet that reproduces the issue. Do not paste real logs.
+      render: text

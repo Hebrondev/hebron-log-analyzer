@@ -1,0 +1,12 @@
+Mar  4 09:00:01 auth-srv sshd[2001]: Accepted password for deploy from 10.0.0.15 port 51422 ssh2
+Mar  4 09:01:12 auth-srv sshd[2010]: Failed password for invalid user admin from 203.0.113.77 port 41233 ssh2
+Mar  4 09:01:14 auth-srv sshd[2011]: Failed password for invalid user admin from 203.0.113.77 port 41240 ssh2
+Mar  4 09:01:16 auth-srv sshd[2012]: Failed password for invalid user admin from 203.0.113.77 port 41255 ssh2
+Mar  4 09:01:19 auth-srv sshd[2013]: Failed password for invalid user admin from 203.0.113.77 port 41260 ssh2
+Mar  4 09:01:21 auth-srv sshd[2014]: Failed password for invalid user admin from 203.0.113.77 port 41277 ssh2
+Mar  4 09:01:24 auth-srv sshd[2015]: Failed password for invalid user root from 203.0.113.77 port 41290 ssh2
+Mar  4 09:02:00 auth-srv su[2050]: pam_unix(su:auth): authentication failure; user=intern
+Mar  4 09:05:11 auth-srv sshd[2101]: Accepted publickey for deploy from 10.0.0.15 port 51500 ssh2
+Mar  4 09:10:00 auth-srv sudo[2200]: intern : command not allowed ; TTY=pts/1 ; PWD=/home/intern ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx
+Mar  4 09:12:00 auth-srv sshd[2210]: Accepted password for ops from 10.0.0.22 port 55210 ssh2
+Mar  4 09:20:33 auth-srv cron[2300]: (root) CMD (/usr/local/bin/backup.sh)

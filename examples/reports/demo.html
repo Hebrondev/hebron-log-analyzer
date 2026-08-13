@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hebron Log Analyzer Report</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --border: #e0e3e8;
+    --text: #1b1f24;
+    --text-muted: #5b6472;
+    --accent: #2f6fed;
+    --ok: #1a7f37;
+    --warn: #9a6700;
+    --error: #cf222e;
+    --critical: #82071e;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #161a20;
+      --border: #2a2f38;
+      --text: #e6e8eb;
+      --text-muted: #9aa4b2;
+      --accent: #6fa2ff;
+      --ok: #3fb950;
+      --warn: #d4a72c;
+      --error: #f85149;
+      --critical: #ff6a6a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+  header.hero {
+    padding: 2rem 1.5rem;
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+  header.hero h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
+  header.hero p.tagline { margin: 0; color: var(--text-muted); }
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    margin-right: 0.4rem;
+  }
+  .badge.anon { background: var(--ok); color: #04210c; border-color: var(--ok); }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  section h2 {
+    margin-top: 0;
+    font-size: 1.15rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.6rem;
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+  }
+  .metric-tile {
+    padding: 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .metric-tile .value { font-size: 1.4rem; font-weight: 700; }
+  .metric-tile .label { color: var(--text-muted); font-size: 0.8rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  caption { caption-side: top; }
+  th, td {
+    text-align: left;
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+  .table-scroll { overflow-x: auto; }
+  .bar-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.35rem 0; }
+  .bar-label { width: 130px; flex-shrink: 0; font-size: 0.85rem; }
+  .bar-track {
+    flex-grow: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 14px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; background: var(--accent); }
+  .bar-count { width: 70px; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+  .sev-INFO, .sev-NOTICE { color: var(--accent); }
+  .sev-WARNING { color: var(--warn); }
+  .sev-ERROR { color: var(--error); }
+  .sev-CRITICAL, .sev-ALERT, .sev-EMERGENCY { color: var(--critical); font-weight: 700; }
+  .sev-UNKNOWN, .sev-DEBUG, .sev-TRACE { color: var(--text-muted); }
+  .pill {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.75rem;
+  }
+  .notice {
+    border-left: 4px solid var(--accent);
+    padding: 0.75rem 1rem;
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    border-radius: 0 8px 8px 0;
+    font-size: 0.9rem;
+  }
+  .notice.warn { border-left-color: var(--warn); }
+  code, .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 0.82rem; }
+  .sample-message { white-space: pre-wrap; word-break: break-word; }
+  footer { color: var(--text-muted); font-size: 0.8rem; text-align: center; margin-top: 2rem; }
+  .empty-state { color: var(--text-muted); font-style: italic; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <h1>Hebron Log Analyzer — Analysis Report</h1>
+    <p class="tagline">Local-first log analysis for developers, IT support and defensive security.</p>
+    <p>
+      <span class="badge">Generated 2026-07-31T01:56:58.153366+00:00</span>
+      <span class="badge anon">IP anonymization enabled</span>
+    </p>
+  </header>
+
+  <section aria-labelledby="exec-summary">
+    <h2 id="exec-summary">Executive Summary</h2>
+    <div class="metrics-grid">
+      <div class="metric-tile"><div class="value">7</div><div class="label">Files processed</div></div>
+      <div class="metric-tile"><div class="value">154</div><div class="label">Total lines</div></div>
+      <div class="metric-tile"><div class="value">98.7%</div><div class="label">Parse success rate</div></div>
+      <div class="metric-tile"><div class="value">14,215</div><div class="label">Bytes processed</div></div>
+      <div class="metric-tile"><div class="value">0.07s</div><div class="label">Processing time</div></div>
+      <div class="metric-tile"><div class="value">6</div><div class="label">Heuristic findings</div></div>
+    </div>
+    
+  </section>
+
+  <section aria-labelledby="parsing-quality">
+    <h2 id="parsing-quality">Parsing Quality</h2>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Parsed lines</td><td>152</td></tr>
+        <tr><td>Unparsed lines</td><td>2</td></tr>
+        <tr><td>Events without timestamp</td><td>3</td></tr>
+        
+        <tr><td>via Web Access (combined)</td><td>72</td></tr>
+        
+        <tr><td>via Generic Text</td><td>46</td></tr>
+        
+        <tr><td>via Syslog</td><td>25</td></tr>
+        
+        <tr><td>via JSON Lines</td><td>9</td></tr>
+        
+      </tbody>
+    </table>
+    </div>
+    
+    <details style="margin-top:0.75rem;">
+      <summary>Unparsed line samples (2 shown, truncated)</summary>
+      <div class="table-scroll">
+      <table>
+        <tbody>
+          
+          <tr><td class="mono sample-message"></td></tr>
+          
+          <tr><td class="mono sample-message"></td></tr>
+          
+        </tbody>
+      </table>
+      </div>
+    </details>
+    
+  </section>
+
+  <section aria-labelledby="severity-distribution">
+    <h2 id="severity-distribution">Severity Distribution</h2>
+    
+      
+      <div class="bar-row">
+        <span class="bar-label sev-INFO">INFO</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 100.0%;"></span></span>
+        <span class="bar-count">59</span>
+      </div>
+      
+      <div class="bar-row">
+        <span class="bar-label sev-WARNING">WARNING</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 57.6271186440678%;"></span></span>
+        <span class="bar-count">34</span>
+      </div>
+      
+      <div class="bar-row">
+        <span class="bar-label sev-ERROR">ERROR</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 45.76271186440678%;"></span></span>
+        <span class="bar-count">27</span>
+      </div>
+      
+      <div class="bar-row">
+        <span class="bar-label sev-UNKNOWN">UNKNOWN</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 40.67796610169492%;"></span></span>
+        <span class="bar-count">24</span>
+      </div>
+      
+      <div class="bar-row">
+        <span class="bar-label sev-CRITICAL">CRITICAL</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 10.16949152542373%;"></span></span>
+        <span class="bar-count">6</span>
+      </div>
+      
+      <div class="bar-row">
+        <span class="bar-label sev-DEBUG">DEBUG</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 1.694915254237288%;"></span></span>
+        <span class="bar-count">1</span>
+      </div>
+      
+      <div class="bar-row">
+        <span class="bar-label sev-ALERT">ALERT</span>
+        <span class="bar-track"><span class="bar-fill" style="width: 1.694915254237288%;"></span></span>
+        <span class="bar-count">1</span>
+      </div>
+      
+    
+  </section>
+
+  <section aria-labelledby="timeline">
+    <h2 id="timeline">Timeline</h2>
+    <p class="label" style="color:var(--text-muted); margin-top:-0.5rem;">Bucketed by day</p>
+    
+    <svg viewBox="0 0 760 140" width="100%" height="140" role="img" aria-label="Event count timeline">
+      
+      <rect x="0.0" y="10.0" width="378.0" height="120.0" fill="var(--accent)">
+        <title>2024-03-04T00:00:00+00:00: 124 event(s)</title>
+      </rect>
+      
+      <rect x="380.0" y="105.80645161290323" width="378.0" height="24.193548387096772" fill="var(--accent)">
+        <title>2026-03-04T00:00:00+00:00: 25 event(s)</title>
+      </rect>
+      
+      <line x1="0" y1="130" x2="760" y2="130" stroke="var(--border)" />
+    </svg>
+    
+  </section>
+
+  <section aria-labelledby="top-events">
+    <h2 id="top-events">Top Event Signatures</h2>
+    
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Occurrences</th><th>Severity</th><th>Normalized message</th><th>Sample</th></tr></thead>
+      <tbody>
+        
+        <tr>
+          <td>21</td>
+          <td class="sev-ERROR">ERROR</td>
+          <td class="mono">GET /checkout -&gt; &lt;NUM&gt;</td>
+          <td class="mono sample-message">GET /checkout -&gt; 200</td>
+        </tr>
+        
+        <tr>
+          <td>9</td>
+          <td class="sev-INFO">INFO</td>
+          <td class="mono">&lt;TIMESTAMP&gt; [OrderService] INFO Order &lt;NUM&gt; processed successfully</td>
+          <td class="mono sample-message">2024-03-04 08:00:01 [OrderService] INFO Order 100234 processed successfully</td>
+        </tr>
+        
+        <tr>
+          <td>7</td>
+          <td class="sev-INFO">INFO</td>
+          <td class="mono">GET / -&gt; &lt;NUM&gt;</td>
+          <td class="mono sample-message">GET / -&gt; 200</td>
+        </tr>
+        
+        <tr>
+          <td>6</td>
+          <td class="sev-WARNING">WARNING</td>
+          <td class="mono">&lt;TIMESTAMP&gt; [Auth] WARNING Failed login for user &lt;VALUE&gt; from &lt;IP&gt;</td>
+          <td class="mono sample-message">2024-03-04 08:05:44 [Auth] WARNING Failed login for user jsmith from IP-001</td>
+        </tr>
+        
+        <tr>
+          <td>6</td>
+          <td class="sev-INFO">INFO</td>
+          <td class="mono">GET /products -&gt; &lt;NUM&gt;</td>
+          <td class="mono sample-message">GET /products -&gt; 200</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td class="sev-ERROR">ERROR</td>
+          <td class="mono">&lt;TIMESTAMP&gt; [Database] ERROR Database connection failed after &lt;DURATION&gt;</td>
+          <td class="mono sample-message">2024-03-04 08:01:02 [Database] ERROR Database connection failed after 1250 ms</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td class="sev-CRITICAL">CRITICAL</td>
+          <td class="mono">&lt;TIMESTAMP&gt; [Database] CRITICAL Database connection pool exhausted after 6 retries</td>
+          <td class="mono sample-message">2024-03-04 08:03:11 [Database] CRITICAL Database connection pool exhausted after 6 retries</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td class="sev-WARNING">WARNING</td>
+          <td class="mono">&lt;TIMESTAMP&gt; [Admin] WARNING Access denied for user &lt;VALUE&gt; on resource /billing/export</td>
+          <td class="mono sample-message">2024-03-04 08:10:01 [Admin] WARNING Access denied for user jsmith on resource /billing/export</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td class="sev-UNKNOWN">UNKNOWN</td>
+          <td class="mono">Failed password for invalid user admin from &lt;IP&gt; port &lt;PORT&gt; ssh2</td>
+          <td class="mono sample-message">Failed password for invalid user admin from IP-010 port 41233 ssh2</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td class="sev-INFO">INFO</td>
+          <td class="mono">GET /products/&lt;NUM&gt; -&gt; &lt;NUM&gt;</td>
+          <td class="mono sample-message">GET /products/42 -&gt; 200</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    </div>
+    
+  </section>
+
+  <section aria-labelledby="top-ips">
+    <h2 id="top-ips">Top IP Addresses</h2>
+    
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Address</th><th>Classification</th><th>Occurrences</th><th>First seen</th><th>Last seen</th></tr></thead>
+      <tbody>
+        
+        <tr>
+          <td class="mono">IP-006</td>
+          <td><span class="pill">private</span></td>
+          <td>18</td>
+          <td>2024-03-04T10:01:01+00:00</td>
+          <td>2024-03-04T10:01:18+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-002</td>
+          <td><span class="pill">private</span></td>
+          <td>14</td>
+          <td>2024-03-04T10:00:02+00:00</td>
+          <td>2024-03-04T10:01:49+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-003</td>
+          <td><span class="pill">private</span></td>
+          <td>14</td>
+          <td>2024-03-04T10:00:04+00:00</td>
+          <td>2024-03-04T10:01:52+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-004</td>
+          <td><span class="pill">private</span></td>
+          <td>13</td>
+          <td>2024-03-04T10:00:06+00:00</td>
+          <td>2024-03-04T10:01:55+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-005</td>
+          <td><span class="pill">private</span></td>
+          <td>13</td>
+          <td>2024-03-04T10:00:08+00:00</td>
+          <td>2024-03-04T10:01:58+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-001</td>
+          <td><span class="pill">private</span></td>
+          <td>7</td>
+          <td>2024-03-04T08:05:44+00:00</td>
+          <td>2024-03-04T08:06:10+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-010</td>
+          <td><span class="pill">private</span></td>
+          <td>6</td>
+          <td>2026-03-04T09:01:12+00:00</td>
+          <td>2026-03-04T09:01:24+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-009</td>
+          <td><span class="pill">private</span></td>
+          <td>2</td>
+          <td>2026-03-04T09:00:01+00:00</td>
+          <td>2026-03-04T09:05:11+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-011</td>
+          <td><span class="pill">private</span></td>
+          <td>1</td>
+          <td>2026-03-04T09:12:00+00:00</td>
+          <td>2026-03-04T09:12:00+00:00</td>
+        </tr>
+        
+        <tr>
+          <td class="mono">IP-012</td>
+          <td><span class="pill">private</span></td>
+          <td>1</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    </div>
+    
+  </section>
+
+  <section aria-labelledby="http-stats">
+    <h2 id="http-stats">HTTP Statistics</h2>
+    
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Status code</th><th>Count</th></tr></thead>
+      <tbody>
+        
+        <tr><td>200</td><td>38</td></tr>
+        
+        <tr><td>404</td><td>18</td></tr>
+        
+        <tr><td>503</td><td>16</td></tr>
+        
+        <tr><td>123</td><td>1</td></tr>
+        
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:1rem;"><strong>By class:</strong>
+      <span class="pill">1xx: 1</span> <span class="pill">2xx: 38</span> <span class="pill">4xx: 18</span> <span class="pill">5xx: 16</span> 
+    </p>
+    <p><strong>By method:</strong>
+      <span class="pill">GET: 73</span> 
+    </p>
+    
+  </section>
+
+  <section aria-labelledby="heuristics">
+    <h2 id="heuristics">Heuristic Findings</h2>
+    <p class="notice">Heuristic findings are not proof of malicious activity and must be validated in context.</p>
+    
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Rule</th><th>Severity</th><th>Confidence</th><th>Evidence</th><th>Related IPs</th><th>Recommendation</th></tr></thead>
+      <tbody>
+        
+        <tr>
+          <td><strong>Repeated authentication failures</strong><br><span class="mono" style="color:var(--text-muted);">repeated-auth-failures</span><p>Multiple authentication failure messages were observed from the same IP address within the analyzed period.</p></td>
+          <td class="sev-WARNING">WARNING</td>
+          <td>medium</td>
+          <td>12</td>
+          <td class="mono">IP-001, IP-010</td>
+          <td>Review authentication logs for these IPs and confirm whether the attempts are legitimate, automated, or potentially a brute-force pattern.<br><em style="color:var(--text-muted); font-size:0.8rem;">This pattern may also result from legitimate automated clients, shared IP addresses (NAT/proxies), or expected retry behavior.</em></td>
+        </tr>
+        
+        <tr>
+          <td><strong>HTTP 5xx spike</strong><br><span class="mono" style="color:var(--text-muted);">http-5xx-spike</span><p>16 of 73 HTTP responses (22%) were server errors (5xx).</p></td>
+          <td class="sev-ERROR">ERROR</td>
+          <td>medium</td>
+          <td>16</td>
+          <td class="mono">IP-005, IP-004, IP-002, IP-003</td>
+          <td>Investigate application or infrastructure health during this period; a 5xx spike often indicates a backend failure or overload.<br><em style="color:var(--text-muted); font-size:0.8rem;">This pattern may also result from legitimate automated clients, shared IP addresses (NAT/proxies), or expected retry behavior.</em></td>
+        </tr>
+        
+        <tr>
+          <td><strong>Repeated HTTP 404 from one IP</strong><br><span class="mono" style="color:var(--text-muted);">repeated-404-single-ip</span><p>A single IP address generated an unusually high number of HTTP 404 responses.</p></td>
+          <td class="sev-NOTICE">NOTICE</td>
+          <td>medium</td>
+          <td>18</td>
+          <td class="mono">IP-006</td>
+          <td>Consider whether this reflects broken links, a misconfigured client, or reconnaissance/scanning behavior, and validate against expected traffic.<br><em style="color:var(--text-muted); font-size:0.8rem;">This pattern may also result from legitimate automated clients, shared IP addresses (NAT/proxies), or expected retry behavior.</em></td>
+        </tr>
+        
+        <tr>
+          <td><strong>Sensitive path probing</strong><br><span class="mono" style="color:var(--text-muted);">sensitive-path-probing</span><p>Repeated requests were observed against paths commonly associated with configuration files, admin panels, or version control metadata.</p></td>
+          <td class="sev-WARNING">WARNING</td>
+          <td>medium</td>
+          <td>18</td>
+          <td class="mono">IP-006</td>
+          <td>Confirm whether these paths are expected in this environment and whether access to them should be restricted at the network or application layer.<br><em style="color:var(--text-muted); font-size:0.8rem;">This pattern may also result from legitimate automated clients, shared IP addresses (NAT/proxies), or expected retry behavior.</em></td>
+        </tr>
+        
+        <tr>
+          <td><strong>Critical error repetition</strong><br><span class="mono" style="color:var(--text-muted);">critical-error-repetition</span><p>One or more error/critical event signatures repeated frequently, which may indicate a persistent operational issue.</p></td>
+          <td class="sev-CRITICAL">CRITICAL</td>
+          <td>medium</td>
+          <td>31</td>
+          <td class="mono">IP-005, IP-004, IP-002, IP-003</td>
+          <td>Investigate the root cause of the repeated error and confirm whether it requires immediate operational attention.<br><em style="color:var(--text-muted); font-size:0.8rem;">Repetition alone does not confirm severity impact; some systems log the same recoverable error repeatedly by design.</em></td>
+        </tr>
+        
+        <tr>
+          <td><strong>Access denied repetition</strong><br><span class="mono" style="color:var(--text-muted);">access-denied-repetition</span><p>Multiple access-denied, forbidden, or unauthorized events were observed.</p></td>
+          <td class="sev-WARNING">WARNING</td>
+          <td>medium</td>
+          <td>5</td>
+          <td class="mono">-</td>
+          <td>Review the affected resources and identities to confirm whether access controls are functioning as intended or being probed.<br><em style="color:var(--text-muted); font-size:0.8rem;">This pattern may also result from legitimate automated clients, shared IP addresses (NAT/proxies), or expected retry behavior.</em></td>
+        </tr>
+        
+      </tbody>
+    </table>
+    </div>
+    
+  </section>
+
+  <section aria-labelledby="files">
+    <h2 id="files">Files Processed</h2>
+    
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>File</th><th>Entries</th></tr></thead>
+      <tbody>
+        
+        <tr><td class="mono">nginx_access.log</td><td>72</td></tr>
+        
+        <tr><td class="mono">application.log</td><td>35</td></tr>
+        
+        <tr><td class="mono">syslog.log</td><td>13</td></tr>
+        
+        <tr><td class="mono">authentication.log</td><td>12</td></tr>
+        
+        <tr><td class="mono">structured.jsonl</td><td>9</td></tr>
+        
+        <tr><td class="mono">mixed.log</td><td>6</td></tr>
+        
+        <tr><td class="mono">compressed_sample.log.gz</td><td>5</td></tr>
+        
+      </tbody>
+    </table>
+    </div>
+    
+  </section>
+
+  <section aria-labelledby="methodology">
+    <h2 id="methodology">Methodology</h2>
+    <p>
+      Hebron Log Analyzer parses each file line by line, using an automatic format detector
+      that scores a small sample of lines against each registered parser and falls back to a
+      generic text parser when no format matches with sufficient confidence. Equivalent
+      messages are grouped by replacing variable data (timestamps, IP addresses, identifiers,
+      durations) with placeholders before hashing the result into a stable signature. Heuristic
+      rules apply fixed, documented thresholds (see <code>docs/security-and-privacy.md</code>)
+      to surface patterns worth a human review.
+    </p>
+  </section>
+
+  <section aria-labelledby="limitations">
+    <h2 id="limitations">Limitations</h2>
+    <ul>
+      <li>Format detection is heuristic and file-scoped; files mixing multiple formats may fall back to generic parsing.</li>
+      <li>Timestamp parsing without an explicit year (e.g. classic syslog) assumes the current year.</li>
+      <li>Heuristic findings reflect fixed thresholds and are not a substitute for a full security investigation.</li>
+      <li>This report does not perform GeoIP lookups, network calls, or any form of active scanning.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="privacy">
+    <h2 id="privacy">Privacy Notice</h2>
+    <p class="notice">Only analyze log files you own or are authorized to review.</p>
+    <p>
+      Log files can contain personal data, credentials, tokens, email addresses, IP addresses,
+      internal identifiers, and sensitive paths. This report was generated entirely on the local
+      machine; no log content is transmitted anywhere. Message and IP samples shown above are
+      truncated and limited in number by design.
+       IP anonymization was enabled for this run: real addresses have
+      been replaced with stable aliases (e.g. <code>IP-001</code>) throughout this report.
+    </p>
+  </section>
+
+  <footer>
+    Generated by Hebron Log Analyzer &middot; schema version 1.0.0 &middot; report is self-contained, no external resources are loaded.
+  </footer>
+
+</div>
+</body>
+</html>
