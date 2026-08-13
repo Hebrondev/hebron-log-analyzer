@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 
 from hebron_log_analyzer import __version__
 from hebron_log_analyzer.cli import app
+from tests.integration.cli_helpers import unstyled_output
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 runner = CliRunner()
@@ -33,7 +34,7 @@ def test_help_command() -> None:
 def test_analyze_help() -> None:
     result = runner.invoke(app, ["analyze", "--help"])
     assert result.exit_code == 0
-    assert "--report" in result.stdout
+    assert "--report" in unstyled_output(result)
 
 
 def test_analyze_console_report_on_fixture_file() -> None:
@@ -99,7 +100,8 @@ def test_analyze_reports_permission_error_gracefully(tmp_path: Path) -> None:
     restricted.write_text("2024-01-01 10:00:00 INFO hello\n", encoding="utf-8")
     restricted.chmod(0o000)
     try:
-        result = runner.invoke(app, ["analyze", str(restricted)])
+        result = runner.invoke(app, ["analyze", str(restricted), "--language", "en"])
     finally:
         restricted.chmod(0o644)
-    assert "permission" in result.stdout.lower() or "No supported log files" in result.stdout
+    assert result.exit_code == 0
+    assert "insufficient permissions" in unstyled_output(result).lower()

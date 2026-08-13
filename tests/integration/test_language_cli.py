@@ -10,6 +10,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from hebron_log_analyzer.cli import app
+from tests.integration.cli_helpers import unstyled_output
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 runner = CliRunner()
@@ -124,7 +125,7 @@ def test_help_output_is_spanish_by_default() -> None:
 def test_analyze_help_mentions_language_option() -> None:
     result = runner.invoke(app, ["analyze", "--help"])
     assert result.exit_code == 0
-    assert "--language" in result.stdout
+    assert "--language" in unstyled_output(result)
 
 
 def test_help_text_is_english_when_language_en_precedes_help_in_real_argv() -> None:
