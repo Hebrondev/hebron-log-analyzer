@@ -33,3 +33,38 @@ def test_timestamps_are_iso8601(tmp_path: Path, sample_summary: AnalysisSummary)
     paths = reporter.generate(sample_summary, tmp_path)
     data = json.loads(paths[0].read_text(encoding="utf-8"))
     assert data["summary"]["start_time"].startswith("2024-01-01")
+
+
+def test_language_field_reflects_spanish_default(sample_summary: AnalysisSummary) -> None:
+    payload = build_json_payload(sample_summary)
+    assert payload["language"] == "es"
+
+
+def test_language_field_reflects_english_when_requested(
+    sample_summary_en: AnalysisSummary,
+) -> None:
+    payload = build_json_payload(sample_summary_en)
+    assert payload["language"] == "en"
+
+
+def test_severity_stays_english_regardless_of_language(
+    sample_summary: AnalysisSummary,
+) -> None:
+    """Technical schema fields (severity) must stay English even in the Spanish report."""
+    payload = build_json_payload(sample_summary)
+    assert payload["heuristic_findings"][0]["severity"] == "WARNING"
+
+
+def test_heuristic_narrative_fields_are_localized(
+    sample_summary: AnalysisSummary, sample_summary_en: AnalysisSummary
+) -> None:
+    es_payload = build_json_payload(sample_summary)
+    en_payload = build_json_payload(sample_summary_en)
+    assert es_payload["heuristic_findings"][0]["title"] == "Fallos de autenticación repetidos"
+    assert en_payload["heuristic_findings"][0]["title"] == "Repeated authentication failures"
+    # rule_id is a stable technical key and must not change across languages.
+    assert (
+        es_payload["heuristic_findings"][0]["rule_id"]
+        == en_payload["heuristic_findings"][0]["rule_id"]
+        == "repeated-auth-failures"
+    )

@@ -47,10 +47,20 @@ a database, or an account.
   `.gz` archives are read directly without decompressing to disk.
 - **100% local.** No network calls, no telemetry, no accounts.
 
+## Language
+
+Spanish is the default output language for everything user-facing — CLI help, messages, the
+console report, HTML, CSV headers, and heuristic finding text. Pass `--language en` to get the
+same output in English (as shown below). Technical values (JSON severity, IP classification,
+`rule_id`, HTTP methods/status, report file names) always stay in their technical form
+regardless of language, so scripts and the JSON schema aren't affected. The JSON payload also
+includes a `"language"` field. A full Spanish walkthrough lives in
+[docs/guia-de-usuario.md](docs/guia-de-usuario.md) (Spanish only, aimed at newcomers).
+
 ## Example output
 
 ```
-$ hla analyze examples/logs/application.log
+$ hla analyze examples/logs/application.log --language en
 
 ╭─────────────────── Hebron Log Analyzer — Executive Summary ───────────────────╮
 │ Files processed: 1                                                            │
@@ -166,8 +176,8 @@ hla analyze --help
 
 Key `analyze` options: `--report` (repeatable: `console`, `html`, `json`, `csv`),
 `--output-dir`, `--recursive`, `--anonymize`, `--format` (`auto`, `json`, `syslog`, `web`,
-`generic`), `--max-lines`, `--encoding`, `--include`, `--exclude`, `--top`, `--sample-size`,
-`--debug`.
+`generic`), `--language` (`es`, default, or `en`), `--max-lines`, `--encoding`, `--include`,
+`--exclude`, `--top`, `--sample-size`, `--debug`.
 
 Errors are reported as short, actionable messages without a stack trace unless `--debug` is
 passed.

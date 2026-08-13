@@ -7,9 +7,22 @@ single base class and translate failures into user-friendly messages.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 
 class HebronLogAnalyzerError(Exception):
     """Base class for all domain errors raised by this package."""
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        localization_key: str | None = None,
+        localization_context: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.localization_key = localization_key
+        self.localization_context = dict(localization_context or {})
 
 
 class UnsupportedFormatError(HebronLogAnalyzerError):

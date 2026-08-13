@@ -50,6 +50,13 @@ class LogFormat(StrEnum):
     AUTO = "auto"
 
 
+class Language(StrEnum):
+    """User-facing output language. Spanish is the default for this project."""
+
+    ES = "es"
+    EN = "en"
+
+
 @dataclass(frozen=True, slots=True)
 class LogEntry:
     """A single, normalized log record produced by a parser.
@@ -168,6 +175,7 @@ class AnalysisSummary:
     events_without_timestamp: int
     processing_duration_seconds: float
     anonymized: bool
+    language: Language
 
     @property
     def parse_success_rate(self) -> float:
@@ -199,3 +207,4 @@ class AnalysisOptions:
     top_n: int = 10
     sample_size: int = 5
     debug: bool = False
+    language: Language = Language.ES

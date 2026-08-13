@@ -39,13 +39,14 @@ def test_analyze_help() -> None:
 def test_analyze_console_report_on_fixture_file() -> None:
     result = runner.invoke(app, ["analyze", str(FIXTURES / "sample_app.log")])
     assert result.exit_code == 0
-    assert "Executive Summary" in result.stdout
+    assert "Resumen ejecutivo" in result.stdout
 
 
 def test_analyze_missing_path_produces_friendly_error() -> None:
     result = runner.invoke(app, ["analyze", "/no/such/path/does-not-exist.log"])
     assert result.exit_code == 1
-    assert "does not exist" in result.stdout
+    assert "La ruta de entrada no existe" in result.stdout
+    assert "The input path does not exist" not in result.stdout
     assert "Traceback" not in result.stdout
 
 
@@ -54,7 +55,8 @@ def test_analyze_invalid_format_option() -> None:
         app, ["analyze", str(FIXTURES / "sample_app.log"), "--format", "not-a-format"]
     )
     assert result.exit_code == 1
-    assert "Unsupported --format" in result.stdout
+    assert "--format" in result.stdout
+    assert "not-a-format" in result.stdout
 
 
 def test_analyze_invalid_report_option() -> None:
@@ -62,7 +64,8 @@ def test_analyze_invalid_report_option() -> None:
         app, ["analyze", str(FIXTURES / "sample_app.log"), "--report", "not-a-report"]
     )
     assert result.exit_code == 1
-    assert "Unsupported --report" in result.stdout
+    assert "--report" in result.stdout
+    assert "not-a-report" in result.stdout
 
 
 def test_analyze_writes_all_report_files(tmp_path: Path) -> None:

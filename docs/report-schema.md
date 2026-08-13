@@ -10,6 +10,7 @@ scripting and integration with other tools. This document describes its structur
 {
   "schema_version": "1.0.0",
   "generated_by": "hebron-log-analyzer",
+  "language": "es",
   "anonymized": false,
   "summary": { "...": "..." },
   "severity_counts": [{ "key": "WARNING", "count": 6 }],
@@ -32,6 +33,14 @@ scripting and integration with other tools. This document describes its structur
 
 Semantic version string identifying this document's shape. Consumers should check this field
 before parsing and handle unknown major versions defensively.
+
+### `language`
+
+`"es"` or `"en"` — the language selected via `--language` (`es` is the default) for this run.
+Narrative fields (`title`, `description`, `recommendation`, `false_positive_note` under
+`heuristic_findings`) are written in this language. Technical/schema fields — `severity`,
+`classification`, `rule_id`, HTTP methods/status codes — always stay in their fixed, English
+technical form regardless of `language`, so scripts can rely on them unconditionally.
 
 ### `anonymized`
 

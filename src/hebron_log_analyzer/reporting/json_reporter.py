@@ -40,6 +40,7 @@ def build_json_payload(summary: AnalysisSummary) -> dict[str, Any]:
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_by": "hebron-log-analyzer",
+        "language": summary.language.value,
         "anonymized": summary.anonymized,
         "summary": {
             "files_processed": summary.files_processed,

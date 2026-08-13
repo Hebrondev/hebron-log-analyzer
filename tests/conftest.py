@@ -6,6 +6,12 @@ from datetime import UTC, datetime
 
 import pytest
 
+from hebron_log_analyzer.localization import (
+    heuristic_description,
+    heuristic_false_positive_note,
+    heuristic_recommendation,
+    heuristic_title,
+)
 from hebron_log_analyzer.models import (
     AnalysisSummary,
     EventSignature,
@@ -13,16 +19,17 @@ from hebron_log_analyzer.models import (
     HttpStatistics,
     IPClassification,
     IPStatistic,
+    Language,
     Severity,
     TimelineBucket,
 )
 
 _BASE_TIME = datetime(2024, 1, 1, tzinfo=UTC)
+_RULE_ID = "repeated-auth-failures"
 
 
-@pytest.fixture
-def sample_summary() -> AnalysisSummary:
-    """A small but representative :class:`AnalysisSummary` used by reporter tests."""
+def build_sample_summary(language: Language) -> AnalysisSummary:
+    """Build a small but representative :class:`AnalysisSummary` in ``language``."""
     event = EventSignature(
         signature_id="sig123",
         normalized_message="Failed login for user <VALUE> from <IP>",
@@ -44,9 +51,9 @@ def sample_summary() -> AnalysisSummary:
         related_event_signatures=("sig123",),
     )
     finding = HeuristicFinding(
-        rule_id="repeated-auth-failures",
-        title="Repeated authentication failures",
-        description="Multiple authentication failures observed.",
+        rule_id=_RULE_ID,
+        title=heuristic_title(_RULE_ID, language),
+        description=heuristic_description(_RULE_ID, language),
         severity=Severity.WARNING,
         confidence="medium",
         evidence_count=3,
@@ -54,8 +61,8 @@ def sample_summary() -> AnalysisSummary:
         related_events=("sig123",),
         first_seen=_BASE_TIME,
         last_seen=_BASE_TIME,
-        recommendation="Review the source of these attempts.",
-        false_positive_note="May be a misconfigured client retrying.",
+        recommendation=heuristic_recommendation(_RULE_ID, language),
+        false_positive_note=heuristic_false_positive_note(_RULE_ID, language),
     )
     http_stats = HttpStatistics(
         status_code_counts=((200, 5), (404, 1)),
@@ -87,4 +94,17 @@ def sample_summary() -> AnalysisSummary:
         events_without_timestamp=0,
         processing_duration_seconds=0.42,
         anonymized=False,
+        language=language,
     )
+
+
+@pytest.fixture
+def sample_summary() -> AnalysisSummary:
+    """A representative Spanish-language (default) :class:`AnalysisSummary`."""
+    return build_sample_summary(Language.ES)
+
+
+@pytest.fixture
+def sample_summary_en() -> AnalysisSummary:
+    """The same representative :class:`AnalysisSummary`, in English."""
+    return build_sample_summary(Language.EN)

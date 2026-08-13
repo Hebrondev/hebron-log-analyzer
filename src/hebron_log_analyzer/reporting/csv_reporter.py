@@ -1,4 +1,10 @@
-"""CSV report reporter: writes one focused CSV file per analysis section."""
+"""CSV report reporter: writes one focused CSV file per analysis section.
+
+Column headers are localized via ``summary.language``; the underlying cell
+values (severity, classification, rule_id, HTTP methods/status codes) stay
+in their technical form so the CSV files remain consistent with the JSON
+schema and easy to script against regardless of language.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from hebron_log_analyzer.exceptions import ReportGenerationError
-from hebron_log_analyzer.models import AnalysisSummary
+from hebron_log_analyzer.localization import translate
+from hebron_log_analyzer.models import AnalysisSummary, Language
 from hebron_log_analyzer.reporting.base import BaseReporter
 from hebron_log_analyzer.utils.datetime_utils import to_iso8601
 
@@ -18,13 +25,14 @@ class CsvReporter(BaseReporter):
     format_name = "csv"
 
     def generate(self, summary: AnalysisSummary, output_dir: Path) -> tuple[Path, ...]:
+        language = summary.language
         writers = (
-            ("summary.csv", _summary_rows(summary)),
-            ("severity_distribution.csv", _severity_rows(summary)),
-            ("event_signatures.csv", _event_signature_rows(summary)),
-            ("ip_statistics.csv", _ip_statistic_rows(summary)),
-            ("heuristic_findings.csv", _heuristic_finding_rows(summary)),
-            ("http_statistics.csv", _http_statistics_rows(summary)),
+            ("summary.csv", _summary_rows(summary, language)),
+            ("severity_distribution.csv", _severity_rows(summary, language)),
+            ("event_signatures.csv", _event_signature_rows(summary, language)),
+            ("ip_statistics.csv", _ip_statistic_rows(summary, language)),
+            ("heuristic_findings.csv", _heuristic_finding_rows(summary, language)),
+            ("http_statistics.csv", _http_statistics_rows(summary, language)),
         )
         written: list[Path] = []
         for file_name, (header, rows) in writers:
@@ -46,8 +54,10 @@ def _write_csv(path: Path, header: list[str], rows: list[list[Any]]) -> None:
         ) from exc
 
 
-def _summary_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]:
-    header = ["metric", "value"]
+def _summary_rows(
+    summary: AnalysisSummary, language: Language
+) -> tuple[list[str], list[list[Any]]]:
+    header = [translate("csv.summary.metric", language), translate("csv.summary.value", language)]
     rows: list[list[Any]] = [
         ["files_processed", summary.files_processed],
         ["bytes_processed", summary.bytes_processed],
@@ -63,26 +73,34 @@ def _summary_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]
         ["events_without_timestamp", summary.events_without_timestamp],
         ["timeline_interval", summary.timeline_interval],
         ["anonymized", summary.anonymized],
+        ["language", summary.language.value],
     ]
     return header, rows
 
 
-def _severity_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]:
-    header = ["severity", "count"]
+def _severity_rows(
+    summary: AnalysisSummary, language: Language
+) -> tuple[list[str], list[list[Any]]]:
+    header = [
+        translate("csv.severity.severity", language),
+        translate("csv.severity.count", language),
+    ]
     rows = [[severity.value, count] for severity, count in summary.severity_counts]
     return header, rows
 
 
-def _event_signature_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]:
+def _event_signature_rows(
+    summary: AnalysisSummary, language: Language
+) -> tuple[list[str], list[list[Any]]]:
     header = [
-        "signature_id",
-        "normalized_message",
-        "occurrences",
-        "severity",
-        "first_seen",
-        "last_seen",
-        "affected_files",
-        "related_ips",
+        translate("csv.events.signature_id", language),
+        translate("csv.events.normalized_message", language),
+        translate("csv.events.occurrences", language),
+        translate("csv.events.severity", language),
+        translate("csv.events.first_seen", language),
+        translate("csv.events.last_seen", language),
+        translate("csv.events.affected_files", language),
+        translate("csv.events.related_ips", language),
     ]
     rows = [
         [
@@ -100,15 +118,17 @@ def _event_signature_rows(summary: AnalysisSummary) -> tuple[list[str], list[lis
     return header, rows
 
 
-def _ip_statistic_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]:
+def _ip_statistic_rows(
+    summary: AnalysisSummary, language: Language
+) -> tuple[list[str], list[list[Any]]]:
     header = [
-        "address",
-        "classification",
-        "occurrences",
-        "first_seen",
-        "last_seen",
-        "related_severities",
-        "related_event_signatures",
+        translate("csv.ips.address", language),
+        translate("csv.ips.classification", language),
+        translate("csv.ips.occurrences", language),
+        translate("csv.ips.first_seen", language),
+        translate("csv.ips.last_seen", language),
+        translate("csv.ips.related_severities", language),
+        translate("csv.ips.related_event_signatures", language),
     ]
     rows = [
         [
@@ -125,19 +145,21 @@ def _ip_statistic_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[A
     return header, rows
 
 
-def _heuristic_finding_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]:
+def _heuristic_finding_rows(
+    summary: AnalysisSummary, language: Language
+) -> tuple[list[str], list[list[Any]]]:
     header = [
-        "rule_id",
-        "title",
-        "severity",
-        "confidence",
-        "evidence_count",
-        "related_ips",
-        "related_events",
-        "first_seen",
-        "last_seen",
-        "recommendation",
-        "false_positive_note",
+        translate("csv.heuristics.rule_id", language),
+        translate("csv.heuristics.title", language),
+        translate("csv.heuristics.severity", language),
+        translate("csv.heuristics.confidence", language),
+        translate("csv.heuristics.evidence_count", language),
+        translate("csv.heuristics.related_ips", language),
+        translate("csv.heuristics.related_events", language),
+        translate("csv.heuristics.first_seen", language),
+        translate("csv.heuristics.last_seen", language),
+        translate("csv.heuristics.recommendation", language),
+        translate("csv.heuristics.false_positive_note", language),
     ]
     rows = [
         [
@@ -158,8 +180,14 @@ def _heuristic_finding_rows(summary: AnalysisSummary) -> tuple[list[str], list[l
     return header, rows
 
 
-def _http_statistics_rows(summary: AnalysisSummary) -> tuple[list[str], list[list[Any]]]:
-    header = ["category", "key", "count"]
+def _http_statistics_rows(
+    summary: AnalysisSummary, language: Language
+) -> tuple[list[str], list[list[Any]]]:
+    header = [
+        translate("csv.http.category", language),
+        translate("csv.http.key", language),
+        translate("csv.http.count", language),
+    ]
     stats = summary.http_statistics
     rows: list[list[Any]] = []
     rows.extend(["status_code", status, count] for status, count in stats.status_code_counts)

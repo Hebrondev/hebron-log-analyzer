@@ -109,7 +109,7 @@ class AnalysisEngine:
 
         event_signatures = signature_engine.build()
         ip_statistics = build_ip_statistics(entries, entry_signature_ids)
-        heuristic_engine = HeuristicEngine(self._config)
+        heuristic_engine = HeuristicEngine(self._config, language=options.language)
         heuristic_findings = heuristic_engine.evaluate(entries, event_signatures)
         http_statistics = build_http_statistics(entries)
         timeline, timeline_interval = build_timeline(entries)
@@ -150,6 +150,7 @@ class AnalysisEngine:
             events_without_timestamp=events_without_timestamp,
             processing_duration_seconds=(end_time - start_time).total_seconds(),
             anonymized=anonymized,
+            language=options.language,
         )
 
     def _process_file(

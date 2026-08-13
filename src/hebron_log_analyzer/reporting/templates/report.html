@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang_code }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hebron Log Analyzer Report</title>
+<title>{{ texts['html.doc.title'] }}</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -117,13 +117,18 @@
     height: 14px;
     overflow: hidden;
   }
-  .bar-fill { height: 100%; background: var(--accent); }
-  .bar-count { width: 70px; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+  .bar-fill { height: 100%; background: var(--accent); min-width: 2px; }
+  .bar-count { width: 90px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
   .sev-INFO, .sev-NOTICE { color: var(--accent); }
   .sev-WARNING { color: var(--warn); }
   .sev-ERROR { color: var(--error); }
   .sev-CRITICAL, .sev-ALERT, .sev-EMERGENCY { color: var(--critical); font-weight: 700; }
   .sev-UNKNOWN, .sev-DEBUG, .sev-TRACE { color: var(--text-muted); }
+  .sev-fill-INFO, .sev-fill-NOTICE { background: var(--accent); }
+  .sev-fill-WARNING { background: var(--warn); }
+  .sev-fill-ERROR { background: var(--error); }
+  .sev-fill-CRITICAL, .sev-fill-ALERT, .sev-fill-EMERGENCY { background: var(--critical); }
+  .sev-fill-UNKNOWN, .sev-fill-DEBUG, .sev-fill-TRACE { background: var(--text-muted); }
   .pill {
     display: inline-block;
     padding: 0.1rem 0.5rem;
@@ -143,29 +148,75 @@
   .sample-message { white-space: pre-wrap; word-break: break-word; }
   footer { color: var(--text-muted); font-size: 0.8rem; text-align: center; margin-top: 2rem; }
   .empty-state { color: var(--text-muted); font-style: italic; }
+
+  /* Timeline */
+  .timeline-list { max-height: 480px; overflow-y: auto; padding-right: 0.25rem; }
+  .timeline-row { margin: 0.3rem 0; }
+  .timeline-label { width: 150px; }
+  .timeline-list.compact .timeline-row { margin: 0.15rem 0; }
+  .timeline-list.compact .bar-track { height: 9px; }
+  .timeline-list.compact .bar-label,
+  .timeline-list.compact .bar-count { font-size: 0.72rem; }
+
+  /* Normalization marker legend */
+  .legend-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  }
+  .legend-title { font-weight: 700; margin: 0 0 0.4rem; }
+  .legend-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0.6rem 0 0;
+  }
+  .legend-list dt { font-weight: 700; white-space: nowrap; }
+  .legend-list dd { margin: 0; color: var(--text-muted); }
+
+  /* Privacy section */
+  .privacy-icon { color: var(--accent); vertical-align: -4px; margin-right: 0.3rem; }
+  .privacy-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    background: color-mix(in srgb, var(--warn) 6%, var(--surface));
+  }
+  .privacy-point { display: flex; align-items: flex-start; gap: 0.6rem; }
+  .privacy-emoji { font-size: 1.1rem; line-height: 1.4; flex-shrink: 0; }
 </style>
 </head>
 <body>
 <div class="page">
 
   <header class="hero">
-    <h1>Hebron Log Analyzer — Analysis Report</h1>
-    <p class="tagline">Local-first log analysis for developers, IT support and defensive security.</p>
+    <h1>{{ texts['html.doc.title'] }}</h1>
+    <p class="tagline">{{ texts['html.tagline'] }}</p>
     <p>
-      <span class="badge">Generated {{ generated_at }}</span>
-      {% if summary.anonymized %}<span class="badge anon">IP anonymization enabled</span>{% endif %}
+      <span class="badge">{{ badge_generated_text }}</span>
+      {% if summary.anonymized %}<span class="badge anon">{{ texts['html.badge.anonymized'] }}</span>{% endif %}
     </p>
   </header>
 
+  <section aria-labelledby="what-is-this">
+    <h2 id="what-is-this">{{ texts['html.section.what_is_this.title'] }}</h2>
+    <p>{{ texts['html.section.what_is_this.body'] }}</p>
+  </section>
+
   <section aria-labelledby="exec-summary">
-    <h2 id="exec-summary">Executive Summary</h2>
+    <h2 id="exec-summary">{{ texts['html.section.exec_summary.title'] }}</h2>
     <div class="metrics-grid">
-      <div class="metric-tile"><div class="value">{{ summary.files_processed }}</div><div class="label">Files processed</div></div>
-      <div class="metric-tile"><div class="value">{{ "{:,}".format(summary.total_lines) }}</div><div class="label">Total lines</div></div>
-      <div class="metric-tile"><div class="value">{{ "%.1f"|format(summary.parse_success_rate) }}%</div><div class="label">Parse success rate</div></div>
-      <div class="metric-tile"><div class="value">{{ "{:,}".format(summary.bytes_processed) }}</div><div class="label">Bytes processed</div></div>
-      <div class="metric-tile"><div class="value">{{ "%.2f"|format(summary.processing_duration_seconds) }}s</div><div class="label">Processing time</div></div>
-      <div class="metric-tile"><div class="value">{{ summary.heuristic_findings|length }}</div><div class="label">Heuristic findings</div></div>
+      <div class="metric-tile"><div class="value">{{ summary.files_processed }}</div><div class="label">{{ texts['html.metric.files_processed'] }}</div></div>
+      <div class="metric-tile"><div class="value">{{ "{:,}".format(summary.total_lines) }}</div><div class="label">{{ texts['html.metric.total_lines'] }}</div></div>
+      <div class="metric-tile"><div class="value">{{ "%.1f"|format(summary.parse_success_rate) }}%</div><div class="label">{{ texts['html.metric.parse_success_rate'] }}</div></div>
+      <div class="metric-tile"><div class="value">{{ "{:,}".format(summary.bytes_processed) }}</div><div class="label">{{ texts['html.metric.bytes_processed'] }}</div></div>
+      <div class="metric-tile"><div class="value">{{ "%.2f"|format(summary.processing_duration_seconds) }}s</div><div class="label">{{ texts['html.metric.processing_time'] }}</div></div>
+      <div class="metric-tile"><div class="value">{{ summary.heuristic_findings|length }}</div><div class="label">{{ texts['html.metric.heuristic_findings'] }}</div></div>
     </div>
     {% if summary.warnings %}
     <div style="margin-top:1rem;">
@@ -176,24 +227,29 @@
     {% endif %}
   </section>
 
+  <section aria-labelledby="how-to-read">
+    <h2 id="how-to-read">{{ texts['html.section.how_to_read.title'] }}</h2>
+    <p>{{ texts['html.section.how_to_read.body'] }}</p>
+  </section>
+
   <section aria-labelledby="parsing-quality">
-    <h2 id="parsing-quality">Parsing Quality</h2>
+    <h2 id="parsing-quality">{{ texts['html.section.parsing_quality.title'] }}</h2>
     <div class="table-scroll">
     <table>
-      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <thead><tr><th>{{ texts['html.table.metric'] }}</th><th>{{ texts['html.table.value'] }}</th></tr></thead>
       <tbody>
-        <tr><td>Parsed lines</td><td>{{ "{:,}".format(summary.parsed_lines) }}</td></tr>
-        <tr><td>Unparsed lines</td><td>{{ "{:,}".format(summary.unparsed_lines) }}</td></tr>
-        <tr><td>Events without timestamp</td><td>{{ "{:,}".format(summary.events_without_timestamp) }}</td></tr>
+        <tr><td>{{ texts['html.row.parsed_lines'] }}</td><td>{{ "{:,}".format(summary.parsed_lines) }}</td></tr>
+        <tr><td>{{ texts['html.row.unparsed_lines'] }}</td><td>{{ "{:,}".format(summary.unparsed_lines) }}</td></tr>
+        <tr><td>{{ texts['html.row.events_without_timestamp'] }}</td><td>{{ "{:,}".format(summary.events_without_timestamp) }}</td></tr>
         {% for parser_name, count in summary.parser_counts %}
-        <tr><td>via {{ parser_name }}</td><td>{{ "{:,}".format(count) }}</td></tr>
+        <tr><td>{{ parser_name }}</td><td>{{ "{:,}".format(count) }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
     </div>
     {% if summary.unparsed_samples %}
     <details style="margin-top:0.75rem;">
-      <summary>Unparsed line samples ({{ summary.unparsed_samples|length }} shown, truncated)</summary>
+      <summary>{{ unparsed_summary_text }}</summary>
       <div class="table-scroll">
       <table>
         <tbody>
@@ -208,48 +264,59 @@
   </section>
 
   <section aria-labelledby="severity-distribution">
-    <h2 id="severity-distribution">Severity Distribution</h2>
-    {% if summary.severity_counts %}
-      {% for severity, count in summary.severity_counts %}
+    <h2 id="severity-distribution">{{ texts['html.section.severity_distribution.title'] }}</h2>
+    {% if severity_bars %}
+      {% for severity, count, percent, display_width in severity_bars %}
       <div class="bar-row">
-        <span class="bar-label sev-{{ severity.value }}">{{ severity.value }}</span>
-        <span class="bar-track"><span class="bar-fill" style="width: {{ severity_bar_widths.get(severity, 0) }}%;"></span></span>
-        <span class="bar-count">{{ "{:,}".format(count) }}</span>
+        <span class="bar-label sev-{{ severity.value }}">{{ severity_labels[severity] }}</span>
+        <span class="bar-track"><span class="bar-fill sev-fill-{{ severity.value }}" style="width: {{ display_width }}%;"></span></span>
+        <span class="bar-count">{{ "{:,}".format(count) }} ({{ "%.1f"|format(percent) }}%)</span>
       </div>
       {% endfor %}
     {% else %}
-      <p class="empty-state">No severity data available.</p>
+      <p class="empty-state">{{ texts['html.empty.no_severity'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="timeline">
-    <h2 id="timeline">Timeline</h2>
-    <p class="label" style="color:var(--text-muted); margin-top:-0.5rem;">Bucketed by {{ summary.timeline_interval }}</p>
-    {% if summary.timeline %}
-    <svg viewBox="0 0 {{ timeline_svg_width }} 140" width="100%" height="140" role="img" aria-label="Event count timeline">
-      {% for x, height, label in timeline_bars %}
-      <rect x="{{ x }}" y="{{ 130 - height }}" width="{{ timeline_bar_width }}" height="{{ height }}" fill="var(--accent)">
-        <title>{{ label }}</title>
-      </rect>
+    <h2 id="timeline">{{ texts['html.section.timeline.title'] }}</h2>
+    <p class="label" style="color:var(--text-muted); margin-top:-0.5rem;">{{ timeline_bucketed_by_text }}</p>
+    {% if timeline_rows %}
+    <div class="timeline-list{{ ' compact' if timeline_compact else '' }}">
+      {% for label, count, percent, display_width, title_attr in timeline_rows %}
+      <div class="bar-row timeline-row" title="{{ title_attr }}">
+        <span class="bar-label timeline-label mono">{{ label }}</span>
+        <span class="bar-track"><span class="bar-fill" style="width: {{ display_width }}%;"></span></span>
+        <span class="bar-count">{{ "{:,}".format(count) }} ({{ "%.1f"|format(percent) }}%)</span>
+      </div>
       {% endfor %}
-      <line x1="0" y1="130" x2="{{ timeline_svg_width }}" y2="130" stroke="var(--border)" />
-    </svg>
+    </div>
     {% else %}
-      <p class="empty-state">No timestamped events were found to build a timeline.</p>
+      <p class="empty-state">{{ texts['html.empty.no_timeline'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="top-events">
-    <h2 id="top-events">Top Event Signatures</h2>
+    <h2 id="top-events">{{ texts['html.section.top_events.title'] }}</h2>
     {% if summary.top_events %}
+    <div class="legend-box">
+      <p class="legend-title">{{ texts['html.legend.markers.title'] }}</p>
+      <p>{{ texts['html.legend.markers.intro'] }}</p>
+      <dl class="legend-list">
+        {% for marker, description in marker_legend %}
+        <dt class="mono">{{ marker }}</dt>
+        <dd>{{ description }}</dd>
+        {% endfor %}
+      </dl>
+    </div>
     <div class="table-scroll">
     <table>
-      <thead><tr><th>Occurrences</th><th>Severity</th><th>Normalized message</th><th>Sample</th></tr></thead>
+      <thead><tr><th>{{ texts['html.table.occurrences'] }}</th><th>{{ texts['html.table.severity'] }}</th><th>{{ texts['html.table.normalized_message'] }}</th><th>{{ texts['html.table.sample'] }}</th></tr></thead>
       <tbody>
         {% for event in summary.top_events %}
         <tr>
           <td>{{ event.occurrences }}</td>
-          <td class="sev-{{ event.severity.value }}">{{ event.severity.value }}</td>
+          <td class="sev-{{ event.severity.value }}">{{ severity_labels[event.severity] }}</td>
           <td class="mono">{{ event.normalized_message }}</td>
           <td class="mono sample-message">{{ event.sample_messages[0] if event.sample_messages else "" }}</td>
         </tr>
@@ -258,16 +325,16 @@
     </table>
     </div>
     {% else %}
-      <p class="empty-state">No event signatures were produced.</p>
+      <p class="empty-state">{{ texts['html.empty.no_events'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="top-ips">
-    <h2 id="top-ips">Top IP Addresses</h2>
+    <h2 id="top-ips">{{ texts['html.section.top_ips.title'] }}</h2>
     {% if summary.top_ips %}
     <div class="table-scroll">
     <table>
-      <thead><tr><th>Address</th><th>Classification</th><th>Occurrences</th><th>First seen</th><th>Last seen</th></tr></thead>
+      <thead><tr><th>{{ texts['html.table.address'] }}</th><th>{{ texts['html.table.classification'] }}</th><th>{{ texts['html.table.occurrences'] }}</th><th>{{ texts['html.table.first_seen'] }}</th><th>{{ texts['html.table.last_seen'] }}</th></tr></thead>
       <tbody>
         {% for ip in summary.top_ips %}
         <tr>
@@ -282,16 +349,16 @@
     </table>
     </div>
     {% else %}
-      <p class="empty-state">No IP addresses were found in the analyzed logs.</p>
+      <p class="empty-state">{{ texts['html.empty.no_ips'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="http-stats">
-    <h2 id="http-stats">HTTP Statistics</h2>
+    <h2 id="http-stats">{{ texts['html.section.http_stats.title'] }}</h2>
     {% if summary.http_statistics.status_code_counts %}
     <div class="table-scroll">
     <table>
-      <thead><tr><th>Status code</th><th>Count</th></tr></thead>
+      <thead><tr><th>{{ texts['html.table.status_code'] }}</th><th>{{ texts['html.table.count'] }}</th></tr></thead>
       <tbody>
         {% for status, count in summary.http_statistics.status_code_counts %}
         <tr><td>{{ status }}</td><td>{{ count }}</td></tr>
@@ -299,30 +366,30 @@
       </tbody>
     </table>
     </div>
-    <p style="margin-top:1rem;"><strong>By class:</strong>
+    <p style="margin-top:1rem;"><strong>{{ texts['html.label.by_class'] }}</strong>
       {% for status_class, count in summary.http_statistics.status_class_counts %}<span class="pill">{{ status_class }}: {{ count }}</span> {% endfor %}
     </p>
-    <p><strong>By method:</strong>
+    <p><strong>{{ texts['html.label.by_method'] }}</strong>
       {% for method, count in summary.http_statistics.method_counts %}<span class="pill">{{ method }}: {{ count }}</span> {% endfor %}
     </p>
     {% else %}
-      <p class="empty-state">No HTTP request data was found in the analyzed logs.</p>
+      <p class="empty-state">{{ texts['html.empty.no_http'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="heuristics">
-    <h2 id="heuristics">Heuristic Findings</h2>
-    <p class="notice">Heuristic findings are not proof of malicious activity and must be validated in context.</p>
+    <h2 id="heuristics">{{ texts['html.section.heuristics.title'] }}</h2>
+    <p class="notice">{{ texts['html.notice.methodology'] }}</p>
     {% if summary.heuristic_findings %}
     <div class="table-scroll">
     <table>
-      <thead><tr><th>Rule</th><th>Severity</th><th>Confidence</th><th>Evidence</th><th>Related IPs</th><th>Recommendation</th></tr></thead>
+      <thead><tr><th>{{ texts['html.table.rule'] }}</th><th>{{ texts['html.table.severity'] }}</th><th>{{ texts['html.table.confidence'] }}</th><th>{{ texts['html.table.evidence'] }}</th><th>{{ texts['html.table.related_ips'] }}</th><th>{{ texts['html.table.recommendation'] }}</th></tr></thead>
       <tbody>
         {% for finding in summary.heuristic_findings %}
         <tr>
           <td><strong>{{ finding.title }}</strong><br><span class="mono" style="color:var(--text-muted);">{{ finding.rule_id }}</span><p>{{ finding.description }}</p></td>
-          <td class="sev-{{ finding.severity.value }}">{{ finding.severity.value }}</td>
-          <td>{{ finding.confidence }}</td>
+          <td class="sev-{{ finding.severity.value }}">{{ severity_labels[finding.severity] }}</td>
+          <td>{{ confidence_labels.get(finding.confidence, finding.confidence) }}</td>
           <td>{{ finding.evidence_count }}</td>
           <td class="mono">{{ finding.related_ips|join(", ") if finding.related_ips else "-" }}</td>
           <td>{{ finding.recommendation }}<br><em style="color:var(--text-muted); font-size:0.8rem;">{{ finding.false_positive_note }}</em></td>
@@ -332,16 +399,16 @@
     </table>
     </div>
     {% else %}
-      <p class="empty-state">No heuristic findings for this run.</p>
+      <p class="empty-state">{{ texts['html.empty.no_findings'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="files">
-    <h2 id="files">Files Processed</h2>
+    <h2 id="files">{{ texts['html.section.files.title'] }}</h2>
     {% if summary.file_counts %}
     <div class="table-scroll">
     <table>
-      <thead><tr><th>File</th><th>Entries</th></tr></thead>
+      <thead><tr><th>{{ texts['html.table.file'] }}</th><th>{{ texts['html.table.entries'] }}</th></tr></thead>
       <tbody>
         {% for file_name, count in summary.file_counts %}
         <tr><td class="mono">{{ file_name }}</td><td>{{ count }}</td></tr>
@@ -350,48 +417,47 @@
     </table>
     </div>
     {% else %}
-      <p class="empty-state">No files were successfully processed.</p>
+      <p class="empty-state">{{ texts['html.empty.no_files'] }}</p>
     {% endif %}
   </section>
 
   <section aria-labelledby="methodology">
-    <h2 id="methodology">Methodology</h2>
-    <p>
-      Hebron Log Analyzer parses each file line by line, using an automatic format detector
-      that scores a small sample of lines against each registered parser and falls back to a
-      generic text parser when no format matches with sufficient confidence. Equivalent
-      messages are grouped by replacing variable data (timestamps, IP addresses, identifiers,
-      durations) with placeholders before hashing the result into a stable signature. Heuristic
-      rules apply fixed, documented thresholds (see <code>docs/security-and-privacy.md</code>)
-      to surface patterns worth a human review.
-    </p>
+    <h2 id="methodology">{{ texts['html.section.methodology.title'] }}</h2>
+    <p>{{ texts['html.section.methodology.body'] }}</p>
   </section>
 
   <section aria-labelledby="limitations">
-    <h2 id="limitations">Limitations</h2>
+    <h2 id="limitations">{{ texts['html.section.limitations.title'] }}</h2>
     <ul>
-      <li>Format detection is heuristic and file-scoped; files mixing multiple formats may fall back to generic parsing.</li>
-      <li>Timestamp parsing without an explicit year (e.g. classic syslog) assumes the current year.</li>
-      <li>Heuristic findings reflect fixed thresholds and are not a substitute for a full security investigation.</li>
-      <li>This report does not perform GeoIP lookups, network calls, or any form of active scanning.</li>
+      {% for item in limitations %}
+      <li>{{ item }}</li>
+      {% endfor %}
     </ul>
   </section>
 
   <section aria-labelledby="privacy">
-    <h2 id="privacy">Privacy Notice</h2>
-    <p class="notice">Only analyze log files you own or are authorized to review.</p>
-    <p>
-      Log files can contain personal data, credentials, tokens, email addresses, IP addresses,
-      internal identifiers, and sensitive paths. This report was generated entirely on the local
-      machine; no log content is transmitted anywhere. Message and IP samples shown above are
-      truncated and limited in number by design.
-      {% if summary.anonymized %} IP anonymization was enabled for this run: real addresses have
-      been replaced with stable aliases (e.g. <code>IP-001</code>) throughout this report.{% endif %}
-    </p>
+    <h2 id="privacy">
+      <svg class="privacy-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <path d="M12 2 4 5v6c0 5 3.4 8.7 8 9 4.6-.3 8-4 8-9V5l-8-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      {{ texts['html.section.privacy.title'] }}
+    </h2>
+    <p class="notice">⚠️ {{ texts['html.privacy.notice'] }}</p>
+    <div class="privacy-box">
+      <div class="privacy-point"><span class="privacy-emoji" aria-hidden="true">🔒</span><span>{{ texts['html.privacy.point_local'] }}</span></div>
+      <div class="privacy-point"><span class="privacy-emoji" aria-hidden="true">🎭</span><span>{{ texts['html.privacy.point_anonymize'] }}</span></div>
+      <div class="privacy-point"><span class="privacy-emoji" aria-hidden="true">⚠️</span><span>{{ texts['html.privacy.point_other_data'] }}</span></div>
+      <div class="privacy-point"><span class="privacy-emoji" aria-hidden="true">👀</span><span>{{ texts['html.privacy.point_review'] }}</span></div>
+      {% if summary.anonymized %}
+      <div class="privacy-point"><span class="privacy-emoji" aria-hidden="true">✅</span><span>{{ texts['html.privacy.point_anonymized_active'] }}</span></div>
+      {% endif %}
+    </div>
+    <p class="empty-state" style="margin-top:0.75rem;">{{ texts['html.privacy.samples_note'] }}</p>
   </section>
 
   <footer>
-    Generated by Hebron Log Analyzer &middot; schema version {{ schema_version }} &middot; report is self-contained, no external resources are loaded.
+    {{ footer_text }}
   </footer>
 
 </div>

@@ -51,28 +51,40 @@ cuenta.
   memoria, y los archivos `.gz` se leen directamente sin descomprimirlos a disco.
 - **100% local.** Sin llamadas de red, sin telemetría, sin cuentas.
 
-## Ejemplo de salida
+## Antes y después
+
+**Antes:** un archivo de texto con cientos o miles de líneas, donde localizar los eventos
+importantes significa hacer `grep` a mano y perder el contexto general.
+
+**Después de `hla analyze`:** un resumen ejecutivo, los eventos repetidos agrupados en una sola
+firma, las direcciones IP más activas clasificadas, y un puñado de hallazgos heurísticos —
+señalados como pistas a validar, nunca como veredictos — todo en segundos y sin salir de tu
+equipo.
+
+## Ejemplo de salida (español, idioma predeterminado)
 
 ```
 $ hla analyze examples/logs/application.log
 
-╭─────────────────── Hebron Log Analyzer — Executive Summary ───────────────────╮
-│ Files processed: 1                                                            │
-│ Bytes processed: 2,893                                                        │
-│ Total lines: 35                                                               │
-│ Processing time: 0.02s                                                        │
-╰─────────────────────────────────────────────────────────────────────────────╯
-                       Parsing Quality
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┓
-┃ Metric                    ┃ Value ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━┩
-│ Parsed lines               │    35 │
-│ Unparsed lines              │     0 │
-│ Success rate               │ 100.0%│
-└────────────────────────────┴───────┘
+╭────────────────── Hebron Log Analyzer — Resumen ejecutivo ──────────────────╮
+│ Archivos procesados: 1                                                      │
+│ Bytes procesados: 2,893                                                     │
+│ Líneas totales: 35                                                         │
+│ Tiempo de procesamiento: 0.02s                                             │
+╰──────────────────────────────────────────────────────────────────────────╯
+     Calidad del procesamiento
+┏━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┓
+┃ Métrica                ┃ Valor ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━┩
+│ Líneas interpretadas    │    35 │
+│ Líneas no interpretadas │     0 │
+│ Tasa de éxito           │ 100.0%│
+└─────────────────────────┴───────┘
 ...
-Heuristic findings are not proof of malicious activity and must be validated in context.
+Los hallazgos heurísticos no son prueba de actividad maliciosa y deben validarse en contexto.
 ```
+
+Usa `--language en` en cualquier momento para obtener la misma salida en inglés.
 
 ## Formatos soportados
 
@@ -117,6 +129,75 @@ pip install -e ".[dev]"
 hla analyze examples/logs/application.log
 ```
 
+## Tu primer análisis, paso a paso
+
+1. **Instala el proyecto** siguiendo la sección de instalación anterior.
+2. **Ejecuta un análisis simple** sobre uno de los logs sintéticos incluidos:
+   ```bash
+   hla analyze examples/logs/application.log
+   ```
+   Verás en la consola el resumen ejecutivo, la calidad del procesamiento, la distribución de
+   severidades, los eventos más frecuentes, las IPs principales y los hallazgos heurísticos.
+3. **Genera un reporte HTML** para revisarlo con calma en el navegador:
+   ```bash
+   hla analyze examples/logs/application.log --report html --output-dir reportes
+   ```
+4. **Abre `reportes/analysis.html`** en cualquier navegador — es un solo archivo, no necesita
+   conexión a internet ni un servidor.
+5. **Si vas a compartir el reporte**, considera anonimizar las IPs primero:
+   ```bash
+   hla analyze examples/logs/application.log --anonymize --report html --output-dir reportes
+   ```
+
+Para un recorrido más detallado con todos los logs de ejemplo del proyecto, consulta
+[docs/guia-de-usuario.md](docs/guia-de-usuario.md).
+
+## Cómo leer el reporte HTML
+
+El reporte HTML está pensado para leerse de arriba hacia abajo:
+
+- **¿Qué hace este analizador?** — una explicación en lenguaje simple de lo que la herramienta
+  hizo con tus logs, y de lo que explícitamente no hace.
+- **Resumen ejecutivo** — las cifras clave: archivos procesados, líneas totales, tasa de éxito
+  del análisis, tiempo de procesamiento y cantidad de hallazgos.
+- **Cómo interpretar este reporte** — el significado de cada severidad (INFO, ADVERTENCIA,
+  ERROR, CRÍTICO, DESCONOCIDO) y de los términos "hallazgo heurístico", "evidencia" y
+  "confianza".
+- **Calidad del procesamiento** — cuántas líneas se interpretaron correctamente y con qué
+  parser.
+- **Distribución por severidad** y **Línea de tiempo** — una vista general de cuándo ocurrieron
+  los eventos y con qué severidad.
+- **Eventos más frecuentes** y **Direcciones IP principales** — el ruido repetido agrupado, y
+  quién genera más actividad.
+- **Estadísticas HTTP** — si el log contenía tráfico web, un desglose de códigos y métodos.
+- **Hallazgos heurísticos** — la sección más sensible: cada fila incluye una recomendación y una
+  nota de falsos positivos. Léelas siempre antes de sacar conclusiones.
+- **Archivos procesados, Metodología, Limitaciones y Privacidad** — el contexto necesario para
+  interpretar todo lo anterior con criterio.
+
+## Hallazgo heurístico vs. ataque confirmado
+
+Un **hallazgo heurístico** es una observación mecánica: "esta condición específica se cumplió
+en los datos" (por ejemplo, más de cinco fallos de autenticación desde la misma IP en pocos
+minutos). Un **ataque confirmado** es una conclusión humana, tomada después de investigar el
+contexto real: revisar si esa IP es conocida, si el sistema tiene otras señales, si el patrón
+tiene una explicación operativa legítima, etc.
+
+Hebron Log Analyzer solo produce lo primero. Nunca produce lo segundo. Por eso cada hallazgo
+incluye una recomendación ("qué revisar a continuación") y una nota de falsos positivos
+("por qué esto podría no ser un problema"), y por eso todo reporte repite:
+
+> Los hallazgos heurísticos no son prueba de actividad maliciosa y deben validarse en contexto.
+
+## Qué NO hace Hebron Log Analyzer
+
+- No confirma ataques ni incidentes de seguridad.
+- No realiza escaneos de red, puertos, ni pruebas de intrusión.
+- No hace consultas GeoIP ni resuelve la ubicación física de una IP.
+- No se conecta a internet ni a ningún servicio externo en ningún momento.
+- No modifica, elimina ni mueve tus archivos de log originales.
+- No sustituye una investigación de seguridad ni el criterio de un analista humano.
+
 ## Ejemplos de uso
 
 Generar todos los formatos de reporte en un directorio:
@@ -140,6 +221,12 @@ Anonimizar direcciones IP en todas las salidas:
 
 ```bash
 hla analyze ./logs --recursive --anonymize --report html
+```
+
+Generar el reporte en inglés en vez de español (el predeterminado):
+
+```bash
+hla analyze ./logs --language en --report html
 ```
 
 Listar los formatos soportados:
@@ -171,8 +258,8 @@ hla analyze --help
 
 Opciones principales de `analyze`: `--report` (repetible: `console`, `html`, `json`, `csv`),
 `--output-dir`, `--recursive`, `--anonymize`, `--format` (`auto`, `json`, `syslog`, `web`,
-`generic`), `--max-lines`, `--encoding`, `--include`, `--exclude`, `--top`, `--sample-size`,
-`--debug`.
+`generic`), `--language` (`es`, predeterminado, o `en`), `--max-lines`, `--encoding`,
+`--include`, `--exclude`, `--top`, `--sample-size`, `--debug`.
 
 Los errores se muestran como mensajes breves y accionables, sin stack trace, salvo que se
 utilice `--debug`.
@@ -188,6 +275,18 @@ utilice `--debug`.
   scripting e integraciones. Ver [docs/report-schema.md](docs/report-schema.md).
 - **CSV** — un archivo enfocado por sección: `summary.csv`, `severity_distribution.csv`,
   `event_signatures.csv`, `ip_statistics.csv`, `heuristic_findings.csv`, `http_statistics.csv`.
+
+## Idioma
+
+Español es el idioma predeterminado para toda la salida dirigida al usuario: ayuda de la CLI,
+mensajes, reporte de consola, HTML, encabezados CSV, y los títulos/descripciones/recomendaciones
+de los hallazgos heurísticos. Usa `--language en` para obtener la misma información en inglés.
+Los valores técnicos (severidad en el JSON, clasificación de IP, `rule_id`, métodos y códigos
+HTTP, nombres de archivo de los reportes) permanecen siempre en su forma técnica original,
+independientemente del idioma, para no romper la compatibilidad del esquema JSON ni de
+integraciones existentes. El JSON incluye además un campo `"language"` indicando qué idioma se
+usó para generar ese reporte. Ver [docs/guia-de-usuario.md](docs/guia-de-usuario.md) para una
+guía completa en español.
 
 ## Anonimización
 
