@@ -1,0 +1,10 @@
+2024-01-01 09:00:00 [OrderService] INFO Order 1001 processed successfully
+2024-01-01 09:00:02 [OrderService] INFO Order 1002 processed successfully
+2024-01-01 09:00:05 [Auth] WARNING Failed login for user john from 198.51.100.23
+2024-01-01 09:00:07 [Auth] WARNING Failed login for user john from 198.51.100.23
+2024-01-01 09:00:09 [Auth] WARNING Failed login for user john from 198.51.100.23
+2024-01-01 09:00:11 [Auth] WARNING Failed login for user john from 198.51.100.23
+2024-01-01 09:00:13 [Auth] WARNING Failed login for user john from 198.51.100.23
+2024-01-01 09:05:00 [Database] ERROR Database connection failed after 1250 ms
+2024-01-01 09:05:30 [Database] ERROR Database connection failed after 980 ms
+this line has no discernible structure at all just text

@@ -1,0 +1,4 @@
+{"timestamp": "2024-01-01T09:00:00Z", "level": "info", "message": "Order 1001 processed", "service": "orders"}
+{"timestamp": "2024-01-01T09:00:05Z", "level": "error", "message": "Payment gateway timeout", "service": "payments"}
+{"timestamp": "2024-01-01T09:00:10Z", "level": "error", "message": "Payment gateway timeout", "service": "payments"}
+not a json line at all
