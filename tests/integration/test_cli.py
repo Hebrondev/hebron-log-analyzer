@@ -69,6 +69,20 @@ def test_analyze_invalid_report_option() -> None:
     assert "not-a-report" in result.stdout
 
 
+def test_analyze_invalid_argument_type_is_usage_error() -> None:
+    result = runner.invoke(
+        app, ["analyze", str(FIXTURES / "sample_app.log"), "--top", "not-an-int"]
+    )
+    output = unstyled_output(result)
+
+    assert result.exit_code == 2
+    assert isinstance(result.exception, SystemExit)
+    assert result.exception.code == 2
+    assert "--top" in output
+    assert "not-an-int" in output
+    assert "Traceback" not in output
+
+
 def test_analyze_writes_all_report_files(tmp_path: Path) -> None:
     result = runner.invoke(
         app,
@@ -103,5 +117,11 @@ def test_analyze_reports_permission_error_gracefully(tmp_path: Path) -> None:
         result = runner.invoke(app, ["analyze", str(restricted), "--language", "en"])
     finally:
         restricted.chmod(0o644)
-    assert result.exit_code == 0
-    assert "insufficient permissions" in unstyled_output(result).lower()
+    output = unstyled_output(result)
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert result.exception.code == 1
+    assert (
+        "Error: The file or directory could not be read due to insufficient permissions." in output
+    )
+    assert "Traceback" not in output

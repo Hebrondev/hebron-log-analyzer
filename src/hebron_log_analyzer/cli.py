@@ -24,6 +24,7 @@ from hebron_log_analyzer import __version__
 from hebron_log_analyzer.analysis.engine import AnalysisEngine
 from hebron_log_analyzer.config import DEFAULT_CONFIG
 from hebron_log_analyzer.exceptions import (
+    FileAccessError,
     HebronLogAnalyzerError,
     InvalidConfigurationError,
     UnsupportedFormatError,
@@ -77,7 +78,10 @@ _REPORT_BUILDERS = {
 
 @app.command(help=translate("cli.analyze.help", _HELP_LANGUAGE))
 def analyze(
-    path: Annotated[Path, typer.Argument(help=translate("cli.analyze.arg.path", _HELP_LANGUAGE))],
+    path: Annotated[
+        Path,
+        typer.Argument(help=translate("cli.analyze.arg.path", _HELP_LANGUAGE), readable=False),
+    ],
     report: Annotated[
         list[str],
         typer.Option("--report", help=translate("cli.analyze.opt.report", _HELP_LANGUAGE)),
@@ -253,6 +257,14 @@ def _run_analyze(
             )
 
         summary = engine.analyze(files, options, progress_callback=_on_progress)
+
+    file_errors = [
+        warning
+        for warning in summary.warnings
+        if not warning.startswith("Analysis cancelled by user")
+    ]
+    if summary.files_processed == 0 and len(file_errors) == len(files):
+        raise FileAccessError(file_errors[0])
 
     written_paths: tuple[Path, ...] = ()
     file_reports = [name for name in report_names if name != "console"]
