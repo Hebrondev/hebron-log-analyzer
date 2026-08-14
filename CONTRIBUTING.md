@@ -1,9 +1,10 @@
-# Contributing to Hebron Log Analyzer
+# Cómo contribuir a Hebron Log Analyzer
 
-Thanks for considering a contribution. This document covers local setup, conventions, and how
-to extend the three main extension points: parsers, heuristic rules, and reporters.
+Gracias por tu interés en contribuir. Este documento explica cómo preparar el entorno local,
+las convenciones del proyecto y la forma de ampliar sus tres puntos principales de extensión:
+parsers, reglas heurísticas y reporters.
 
-## Local setup
+## Preparación del entorno local
 
 ```bash
 python -m venv .venv
@@ -21,9 +22,9 @@ pip install -e ".[dev]"
 pre-commit install
 ```
 
-## Before opening a pull request
+## Antes de abrir un pull request
 
-Run the full local quality gate:
+Ejecuta localmente todas las comprobaciones de calidad:
 
 ```bash
 ruff check .
@@ -34,30 +35,34 @@ bandit -r src
 pip check
 ```
 
-Or, if you have `make` available:
+Si tienes `make` disponible, también puedes ejecutar:
 
 ```bash
 make check
 ```
 
-All of the above run in CI on every pull request across Ubuntu/Windows and Python 3.11/3.12;
-a PR won't be mergeable if any of them fail.
+Estas comprobaciones se ejecutan en CI para cada pull request en Ubuntu y Windows con
+Python 3.11 y 3.12. Un pull request no podrá integrarse si alguna falla.
 
-## Conventions
+## Convenciones
 
-- **Code and comments in English.** Docstrings should explain the *why*, not restate the code.
-- **Type hints everywhere.** `mypy --strict` must pass on `src/`.
-- **Small, focused functions and classes.** Prefer composition over inheritance where it's not
-  clearly the better fit.
-- **No premature abstraction.** Don't add configuration, flags, or indirection for a
-  hypothetical future need — extend when there's a concrete second use case.
-- **Tests accompany behavior changes.** New parsers, heuristics, and reporters need unit tests;
-  end-to-end behavior changes need an integration test.
+- **Código y comentarios en inglés.** Los docstrings deben explicar el *porqué*, no repetir
+  lo que ya expresa el código.
+- **Type hints en todo el código.** `mypy --strict` debe completarse correctamente en `src/`.
+- **Funciones y clases pequeñas y específicas.** Prefiere composición sobre herencia, salvo
+  cuando la herencia sea claramente la opción más adecuada.
+- **Sin abstracciones prematuras.** No agregues configuración, flags ni capas de indirección
+  para una necesidad futura hipotética. Extiende el diseño cuando exista un segundo caso de
+  uso concreto.
+- **Los cambios de comportamiento deben incluir tests.** Los nuevos parsers, heurísticas y
+  reporters requieren tests unitarios; los cambios de comportamiento end-to-end requieren
+  un test de integración.
 
-## Commit messages
+## Mensajes de commit
 
-This project documents [Conventional Commits](https://www.conventionalcommits.org/) as a
-recommendation (not enforced by tooling):
+El proyecto recomienda seguir
+[Conventional Commits](https://www.conventionalcommits.org/), aunque esta convención no se
+impone mediante tooling:
 
 ```
 feat: add support for CEF-formatted logs
@@ -67,46 +72,47 @@ test: add coverage for the sensitive-path-probing heuristic
 refactor: extract severity mapping into its own module
 ```
 
-## How to add a parser
+## Cómo agregar un parser
 
-1. Create `src/hebron_log_analyzer/parsers/your_format_parser.py` implementing
-   `BaseLogParser` (see `parsers/base.py`): a `format_id`, a `display_name`, `_looks_like_match`
-   (used by the default confidence scoring), and `parse_line`.
-2. `parse_line` must **always** return a `LogEntry`, even for lines it can't interpret — set
-   `parsed_successfully=False` rather than raising.
-3. Register the new parser in `ParserRegistry.__init__` (`parsers/registry.py`).
-4. Add the format to `LogFormat` in `models.py` and to the CLI's `--format` choices in
-   `cli.py`.
-5. Add unit tests covering: successful parsing, an unparsable line, and `detect_confidence`
-   against both a matching and a non-matching sample.
-6. Document the format in `docs/supported-formats.md`.
+1. Crea `src/hebron_log_analyzer/parsers/your_format_parser.py` e implementa
+   `BaseLogParser` (consulta `parsers/base.py`): define `format_id`, `display_name`,
+   `_looks_like_match` (utilizado por el cálculo de confianza predeterminado) y `parse_line`.
+2. `parse_line` debe devolver **siempre** un `LogEntry`, incluso para líneas que no pueda
+   interpretar. En ese caso, establece `parsed_successfully=False` en lugar de lanzar una
+   excepción.
+3. Registra el nuevo parser en `ParserRegistry.__init__` (`parsers/registry.py`).
+4. Agrega el formato a `LogFormat` en `models.py` y a las opciones de `--format` en `cli.py`.
+5. Agrega tests unitarios que cubran: una línea procesada correctamente, una línea que no se
+   pueda interpretar y `detect_confidence` con una muestra coincidente y otra no coincidente.
+6. Documenta el formato en `docs/supported-formats.md`.
 
-## How to add a heuristic rule
+## Cómo agregar una regla heurística
 
-1. Add any new thresholds to `HeuristicThresholds` in `config.py` — never hardcode a magic
-   number inside the rule itself.
-2. Add a method to `HeuristicEngine` (`analysis/heuristics.py`) that returns a
-   `HeuristicFinding | None`, and append it to the tuple built in `evaluate()`.
-3. Every finding must include a `recommendation` and a `false_positive_note` — keep the
-   framing as a lead to validate, never as a confirmed incident.
-4. Add unit tests covering both the "fires" and "does not fire below threshold" cases.
-5. Document the rule in the README and in `docs/security-and-privacy.md`.
+1. Agrega los nuevos umbrales a `HeuristicThresholds` en `config.py`; nunca fijes un número
+   mágico directamente dentro de la regla.
+2. Agrega a `HeuristicEngine` (`analysis/heuristics.py`) un método que devuelva
+   `HeuristicFinding | None` e inclúyelo en la tupla construida en `evaluate()`.
+3. Cada hallazgo debe incluir `recommendation` y `false_positive_note`. Preséntalo como un
+   indicio que debe validarse, nunca como un incidente confirmado.
+4. Agrega tests unitarios que cubran tanto el caso que activa la regla como el que permanece
+   por debajo del umbral.
+5. Documenta la regla en el README y en `docs/security-and-privacy.md`.
 
-## How to add a reporter
+## Cómo agregar un reporter
 
-1. Implement `BaseReporter.generate(summary, output_dir) -> tuple[Path, ...]`
-   (`reporting/base.py`). Reporters must depend only on `AnalysisSummary`, never on the parser
-   or engine internals.
-2. If your reporter renders untrusted text (messages, samples, IPs), make sure it's escaped
-   or sanitized appropriately for its output medium.
-3. Register it in the CLI's `--report` choices (`cli.py`).
-4. Add unit tests verifying the output is well-formed and that untrusted sample content is
-   properly escaped/sanitized.
-5. Update the README's "Reports" section and `docs/report-schema.md` if you're adding a new
-   structured format.
+1. Implementa `BaseReporter.generate(summary, output_dir) -> tuple[Path, ...]`
+   (`reporting/base.py`). Los reporters deben depender únicamente de `AnalysisSummary`, nunca
+   de detalles internos del parser o del engine.
+2. Si el reporter muestra texto no confiable (mensajes, muestras o direcciones IP), asegúrate
+   de escaparlo o sanitizarlo correctamente para el medio de salida.
+3. Regístralo entre las opciones de `--report` en la CLI (`cli.py`).
+4. Agrega tests unitarios que verifiquen que la salida esté bien formada y que el contenido
+   no confiable de las muestras se escape o sanitice correctamente.
+5. Actualiza la sección «Reportes» del README y `docs/report-schema.md` si agregas un nuevo
+   formato estructurado.
 
-## Reporting bugs / requesting features
+## Reporte de errores y solicitud de funcionalidades
 
-Please use the issue templates under `.github/ISSUE_TEMPLATE/`. When reporting a bug, include
-a small, fully synthetic log snippet that reproduces the issue — never attach real or
-production log data.
+Utiliza las plantillas de issues disponibles en `.github/ISSUE_TEMPLATE/`. Al reportar un
+error, incluye un fragmento de log pequeño y completamente sintético que permita reproducirlo.
+Nunca adjuntes logs reales ni datos de producción.

@@ -257,4 +257,4 @@ conventions, and how to add a parser, heuristic rule, or reporter.
 
 ## Author
 
-**Hernán Daniel Briceño Hernández** — [github.com/Hebrondev](https://github.com/Hebrondev)
+**Hernan Daniel Briceño Hernandez** — [github.com/Hebrondev](https://github.com/Hebrondev)

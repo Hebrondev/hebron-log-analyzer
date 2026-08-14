@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
-    { name = "Hernán Daniel Briceño Hernández" }
+    { name = "Hernan Daniel Briceño Hernandez" }
 ]
 keywords = ["logs", "log-analysis", "cli", "security", "observability", "defensive-security"]
 classifiers = [

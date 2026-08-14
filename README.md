@@ -357,4 +357,4 @@ reporter.
 
 ## Autor
 
-**Hernán Daniel Briceño Hernández** — [github.com/Hebrondev](https://github.com/Hebrondev)
+**Hernan Daniel Briceño Hernandez** — [github.com/Hebrondev](https://github.com/Hebrondev)
